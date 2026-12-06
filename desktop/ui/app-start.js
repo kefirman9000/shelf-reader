@@ -135,7 +135,7 @@ bkInit();
   loadVoices();
   await renderLibrary();
   // Natural & premium voice lists (quietly, in the background)
-  Promise.all([piperCatalog().then(piperRefreshStored).catch(() => {}), cloudRefresh().catch(() => {})]).then(() => fillVoiceSelect());
+  Promise.all([piperCatalog().then(piperRefreshStored).catch(() => {}), cloudRefresh().catch(() => {}), mynahRefresh().catch(() => {})]).then(() => fillVoiceSelect());
   if (/Electron/.test(navigator.userAgent) && S.info.edge && !S.settings.seenTip) {
     saveSettings({ seenTip: true });
     toast('Tip: “Better voices” opens your library in Edge (Microsoft natural voices) or Chrome (Google voices).', 8000);

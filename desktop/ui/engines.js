@@ -3,6 +3,7 @@
    - Kokoro (free, open-source, runs on this PC)          voice ids "kokoro:<id>"
    - Piper  (free, open-source, runs on this PC)          voice ids "piper:<voice key>"
    - Premium cloud voices with your own API key           voice ids "cloud:<provider>:<voice>"
+   - Your own cloned voices from Mynah (on this PC)       voice ids "mynah:<name>"
    Loaded before app.js; uses its globals (S, api, esc, toast, modal, …) only when called. */
 
 const KOKORO_VOICES = [
@@ -31,7 +32,8 @@ const CLOUD_LINKS = {
 const ENG = {
   kokoro: { worker: null, ready: false, loading: null, pending: new Map(), nextId: 1, gen: 0, onProgress: null },
   piper: { worker: null, pending: new Map(), nextId: 1, gen: 0, stored: [], onProgress: null, catalog: null },
-  cloudVoices: {}
+  cloudVoices: {},
+  mynah: { voices: [], running: false, installed: false }
 };
 
 function engineOf(vid) {
@@ -39,6 +41,7 @@ function engineOf(vid) {
   if (vid.startsWith('kokoro:')) return 'kokoro';
   if (vid.startsWith('piper:')) return 'piper';
   if (vid.startsWith('cloud:')) return 'cloud';
+  if (vid.startsWith('mynah:')) return 'mynah';
   return 'browser';
 }
 
@@ -154,6 +157,20 @@ async function cloudRefresh() {
   }));
 }
 
+// ---------- Mynah: your own cloned voices ----------
+async function mynahRefresh() {
+  try { ENG.mynah = await api('/api/mynah/voices'); } catch (_) { ENG.mynah = { voices: [], running: false, installed: false }; }
+  return ENG.mynah;
+}
+async function mynahGen(voice, text, speed) {
+  const r = await fetch('/api/mynah/speak', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ voice, text, speed })
+  });
+  if (!r.ok) { let m = "Mynah couldn't speak"; try { m = (await r.json()).error || m; } catch (_) {} throw new Error(m); }
+  return await r.blob();
+}
+
 // ---------- one entry point for all non-browser engines ----------
 /** Returns { blob, extra } where extra is any speed-up still to apply at playback. */
 async function genAudio(vid, text, rate) {
@@ -163,6 +180,10 @@ async function genAudio(vid, text, rate) {
     return { blob: await kokoroGen(vid.slice(7), text, sp), extra: rate / sp };
   }
   if (eng === 'piper') return { blob: await piperGen(vid.slice(6), text), extra: rate };
+  if (eng === 'mynah') {
+    const sp = Math.max(0.5, Math.min(2, rate));
+    return { blob: await mynahGen(vid.slice(6), text, sp), extra: rate / sp };
+  }
   if (eng === 'cloud') {
     const parts = vid.split(':');
     const r = await cloudGen(parts[1], parts.slice(2).join(':'), text, rate);
@@ -184,6 +205,9 @@ function engineReady(vid) {
 // ---------- labels for the voice menu ----------
 function extraVoiceOptions() {
   const groups = [];
+  if (ENG.mynah.voices && ENG.mynah.voices.length) {
+    groups.push([`Your voices (Mynah${ENG.mynah.running ? '' : ', starts when needed'})`, ENG.mynah.voices.map((n) => [`mynah:${n}`, `🐦 ${n} · Your voice`])]);
+  }
   const local = [];
   if (S.settings.kokoro) {
     for (const [id, name, lang, g] of KOKORO_VOICES) {

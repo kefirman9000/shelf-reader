@@ -145,6 +145,7 @@ The desktop app has the same library, cover shelf, search, reader, chapters, boo
 - **Voice options** (*Better voices ▾ → Natural & premium voices*, or *Settings*):
   - **Kokoro natural voices** (free, recommended): open-source neural voices that run on your PC (Heart, Bella, Michael, Emma, George and more, with US and UK accents). One download of about 90 MB, then they work offline for listening **and** MP3 export.
   - **Piper voices** (free): 100+ lighter voices in many languages, downloaded one at a time.
+  - **Your own voices (Mynah):** if you use [Mynah](https://github.com/kefirman9000/mynah) 1.3 or newer on this PC, your saved cloned voices appear in the voice menu (🐦) for listening and MP3 export. If Mynah isn't open, it starts in the background and closes itself after 30 idle minutes.
   - **Premium cloud voices** with your own API key: **OpenAI**, **ElevenLabs**, **Microsoft Azure** and **Google Cloud** (Chirp 3 HD, Neural2, Studio). You pay the provider for what you use. Keys stay on your PC.
 - **Better voices ▾** can also open your library in **Edge** (Microsoft's natural voices) or **Chrome** (Google's voices). Keep the app running while you listen there.
 - **Readable voice names** like *Aria · English (US) · Female · Natural ★* or *Google · English (UK) · Male*. Choosing a voice plays a short preview.

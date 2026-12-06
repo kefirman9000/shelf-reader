@@ -9,6 +9,7 @@ const { Store } = require('./lib/store');
 const { SOURCES, resolveArchive, getBuffer, getJson, define } = require('./lib/sources');
 const { epubInfo } = require('./lib/extract');
 const cloud = require('./lib/cloud');
+const mynah = require('./lib/mynah');
 const sync = require('./lib/sync');
 
 const UI_DIR = path.join(__dirname, 'ui');
@@ -164,6 +165,19 @@ function startServer(opts = {}) {
         const out = await cloud.speak(store.settings(), r.provider, r.voice, String(r.text || '').slice(0, 5000), +r.speed || 1);
         res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'X-Speed-Applied': out.applied ? '1' : '0', 'Cache-Control': 'no-store', ...ISOLATE });
         return res.end(out.audio);
+      } catch (e) { return send(res, 502, { error: e.message }); }
+    }
+
+    // ---------- your own cloned voices (Mynah, on this PC) ----------
+    if (p === '/api/mynah/voices') {
+      try { return send(res, 200, await mynah.info()); } catch (e) { return send(res, 200, { running: false, installed: false, voices: [], error: e.message }); }
+    }
+    if (p === '/api/mynah/speak' && req.method === 'POST') {
+      const r = await json(req);
+      try {
+        const audio = await mynah.speak(String(r.voice || ''), String(r.text || '').slice(0, 4000), +r.speed || 1, r.style || 'Normal');
+        res.writeHead(200, { 'Content-Type': 'audio/wav', 'Cache-Control': 'no-store', ...ISOLATE });
+        return res.end(audio);
       } catch (e) { return send(res, 502, { error: e.message }); }
     }
 
